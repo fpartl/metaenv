@@ -17,7 +17,7 @@ usage() {
 usage: job session [options]
   -c CPUS             CPUs (2)
   -g GPUS             GPUs (0)
-  -l RESOURCE=VALUE   extra resource of the node, repeatable (e.g. cluster=konos, city=plzen)
+  -l RESOURCE=VALUE   extra resource of the node, repeatable (e.g. cluster=konos, plzen=True)
   -m MEM_GB           memory in GB (16)
   -q QUEUE            queue (default: routed by the resources)
   -s SCRATCH_GB       local scratch in GB (32)
