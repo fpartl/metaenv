@@ -24,6 +24,7 @@
         "muni",
         "ncpus",
         "ngpus",
+        "PGAT",
         "pipefail",
         "qdel",
         "qstat",
@@ -33,6 +34,7 @@
         "SCRATCHDIR",
         "shellcheck",
         "startswith",
+        "toplevel",
         "venv",
         "walltime"
     ]
