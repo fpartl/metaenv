@@ -84,7 +84,7 @@ the comment at its top.
 | [Installation](docs/installation.md) | what `setup.sh` does, the old metaenv, your machine, Tab completion |
 | [Sessions](docs/sessions.md) | `job session`, `job shell` inside a job, temporary files in the scratch |
 | [SSH](docs/ssh.md) | `ssh <node>` and VS Code from your machine into your job, git and ssh on the nodes |
-| [Job scripts of uv projects](docs/job_scripts.md) | a job at an exact commit by plain `qsub`, a script to copy |
+| [Job scripts of uv projects](docs/job_scripts.md) | jobs and batches at a commit by plain `qsub`, a script to copy |
 | [Images of projects](docs/images.md) | Singularity images by `sif`, a job in the image of a commit |
 
 ## Development

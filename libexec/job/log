@@ -53,7 +53,15 @@ fi
 case $state in
     R)
         spool=/var/spool/pbs/spool/$id.$([[ $stream == out ]] && echo OU || echo ER)
-        exec ssh -t "$host" tail -n 100 -f "$spool"
+        # a terminal on the node only from a terminal: ssh -t in a script (e.g. under timeout) stops it; quoted by
+        # printf %q, the id of a subjob has brackets
+        tty=()
+        if [[ -t 0 && -t 1 ]]; then
+            tty=(-t)
+        fi
+        printf -v remote '%q ' tail -n 100 -f "$spool"
+        # shellcheck disable=SC2029  # quoted by printf %q here, so the node gets the command as it is
+        exec ssh "${tty[@]}" "$host" "$remote"
         ;;
     F)
         path=$([[ $stream == out ]] && echo "$out_path" || echo "$err_path")

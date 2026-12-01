@@ -13,7 +13,7 @@
 # ? 2. Queue this job
 # qsub app/meta_worker.sh  # * HEAD of the clone when the job starts (do not commit, pull or switch branches until then)
 # qsub -v COMMIT=$(git rev-parse HEAD) app/meta_worker.sh  # * set an explicit commit
-# for i in {1..100}; do qsub -v COMMIT=$(git rev-parse HEAD) app/meta_worker.sh; done  # * run many jobs
+# qsub -J 1-100 -v COMMIT=$(git rev-parse HEAD) app/meta_worker.sh  # * a batch: 100 subjobs, indexes 1 to 100
 
 # fail on any error, unset variable, or pipe failure; clean the scratch automatically on exit or termination
 set -euo pipefail
@@ -38,10 +38,18 @@ echo "job $PBS_JOBID on $(hostname -f): commit $commit"
 # uv run dvc pull data/<data>.dvc
 
 # TODO: results to the clone on the storage (an absolute path), as on your machine, since the scratch is cleaned at the
-# end; e.g. to its ignored outputs/, a folder named by the commit and the job (or let your command name it)
-output_dir=$storage_repo_dir/outputs/${commit:0:8}-${PBS_JOBID%%.*}
+# end; e.g. to its ignored outputs/, a folder named by the commit and the batch (or the job), one for each index (or let
+# your command name it). The index of a subjob of a batch (qsub -J), 1 for a single job.
+index=${PBS_ARRAY_INDEX:-1}
+batch=${PBS_ARRAY_ID:-$PBS_JOBID}  # 12345[].pbs-m1.metacentrum.cz or 12345.pbs-m1.metacentrum.cz
+output_dir=$storage_repo_dir/outputs/${commit:0:8}-${batch%%[[.]*}/$index
 mkdir -p "$output_dir"
 
+# how to get them next to the other results of a clone on your machine
+echo "results, from the root of your clone:"
+echo "rsync -a $storage_repo_dir/outputs/ outputs/"
+
 # ? 5. Run your command
-# TODO: your command, its settings versioned in the repository (in this script, or a config it reads)
-uv run python app/my_awesome_experiment.py --output "$output_dir"
+# TODO: your command, its settings versioned in the repository (in this script, or a config it reads); in a batch, the
+# index picks the scenario of the subjob from a list in the repository
+uv run python app/my_awesome_experiment.py --scenario "$index" --output "$output_dir"

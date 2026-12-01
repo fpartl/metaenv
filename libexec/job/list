@@ -1,7 +1,8 @@
 #!/bin/bash
 # Your PBS jobs, one per line: id, state, name (sessions of job session: session-<project>), node, hours used of the
 # walltime and the folder it was submitted from (in a terminal shortened at its beginning to fit the line). The id is
-# without the server, as job kill, wjo or job shell take it.
+# without the server, as job kill, wjo or job shell take it. An array job (qsub -J) is a line of its own, 12345[] (state
+# B once its subjobs began), followed by its subjobs, 12345[1], 12345[2], … (state X once one has finished).
 #
 #   job list        # jobs that have not finished
 #   job list -x     # also the finished ones (PBS keeps them for a while)
@@ -23,8 +24,9 @@ if (( ${#ids[@]} == 0 )); then
     exit 0
 fi
 
-# plain `qstat -f` as in job info (`-F json` is not always valid JSON); all jobs in one call
-qstat "${finished[@]}" -w -f "${ids[@]}" | python3 -c '
+# plain `qstat -f` as in job info (`-F json` is not always valid JSON); all jobs in one call, -t: with the subjobs of
+# array jobs
+qstat "${finished[@]}" -t -w -f "${ids[@]}" | python3 -c '
 import os
 import shutil
 import sys
@@ -45,9 +47,14 @@ def hours(walltime):  # 01:02:03 -> 1:02
     h, m, _ = walltime.split(":")
     return f"{int(h)}:{m}"
 
+def order(job):  # by the number; an array job 12345[] before its subjobs 12345[1], 12345[2], …
+    number, _, index = job["id"].partition("[")
+    index = index.removesuffix("]")
+    return int(number), int(index) if index else -1
+
 home = os.environ["HOME"]
 rows = [("id", "S", "name", "node", "time", "folder")]
-for job in sorted(jobs, key=lambda job: int(job["id"].split("[")[0])):
+for job in sorted(jobs, key=order):
     variables = dict(v.split("=", 1) for v in job.get("Variable_List", "").split(",") if "=" in v)
     used = job.get("resources_used.walltime")
     folder = variables.get("PBS_O_WORKDIR", "")
@@ -66,7 +73,7 @@ for job in sorted(jobs, key=lambda job: int(job["id"].split("[")[0])):
 widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]) - 1)]
 room = shutil.get_terminal_size().columns - sum(widths) - 2 * len(widths)
 # the state in color only in a terminal, and not with NO_COLOR set (no-color.org)
-colors = {"R": "\033[32m", "Q": "\033[33m", "H": "\033[33m", "W": "\033[33m"}
+colors = {"R": "\033[32m", "B": "\033[32m", "Q": "\033[33m", "H": "\033[33m", "W": "\033[33m"}
 if not sys.stdout.isatty() or os.environ.get("NO_COLOR"):
     colors = {}
 for number, row in enumerate(rows):

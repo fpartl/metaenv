@@ -28,6 +28,9 @@ qsub app/meta_worker.sh
 job log out <id>                           # its output; job list: the ids
 ```
 
+The runs of a project usually differ in a scenario (a parameter, a seed, a part of the data): a batch of them is an
+array job, below.
+
 Later, you work on your machine and push; before the next run, `git pull` in the clone, and in a session also
 `uv sync` when `uv.lock` changed. The job runs what is committed in the clone, never uncommitted changes.
 
@@ -41,8 +44,9 @@ Git itself works from anywhere, so cloning and pulling from your machine is fine
   or any folder in it; outside a clone the job ends at once), from the frontend whose home has the cache (`job shell`
   gives a session that same home).
 - The clone of the commit in the scratch: without `COMMIT`, HEAD of the clone when the job starts. A job may wait in
-  the queue for hours; to run hundreds of them at the same code while you go on committing or switch branches, give
-  each the commit you submit it at, `qsub -v COMMIT=$(git rev-parse HEAD) app/meta_worker.sh`.
+  the queue for hours; to run it at the code you submit it at while you go on committing or switch branches, give it
+  the commit, `qsub -v COMMIT=$(git rev-parse HEAD) app/meta_worker.sh`; for a batch, one `qsub -J` gives it to all
+  its subjobs.
 - The environment in the `.venv` of the clone in the scratch, on the node's disk (git does not copy the `.venv` of the
   clone on the storage). The cache is on another file system, hence `UV_LINK_MODE=copy`.
 - `UV_OFFLINE`: no git server, no SSH keys on the node; dependencies from a git server come from uv's cache too. A
@@ -52,6 +56,24 @@ Git itself works from anywhere, so cloning and pulling from your machine is fine
   the storage into the cache of the clone in the scratch, so the job reads them from the node's disk and its data are
   those of its commit. Data missing in the remote (not pushed) end the job at once, before the work.
 - The settings of a run are versioned in the repository (in the script, or a config it reads), not passed by
-  `qsub -v`, so the commit says all about a result. Results go to the clone on the storage, as on your machine, to a
-  folder named by the commit and the job, `outputs/<commit>-<job>` (ignored by git, e.g. in the `.gitignore` of
-  python_package); the scratch is cleaned at the end.
+  `qsub -v`, so the commit (and the index of a subjob) says all about a result. Results go to the clone on the
+  storage, as on your machine, to a folder named by the commit and the batch, one for each index,
+  `outputs/<commit>-<batch>/<index>` (ignored by git, e.g. in the `.gitignore` of python_package; a single job is a
+  batch of index 1); the scratch is cleaned at the end.
+
+## Batches: array jobs
+
+`qsub -J 1-100` submits one array job of 100 subjobs (`-J 0-90:10`: 0, 10, …, 90): each runs the script as a job of its
+own, with its own scratch and log, and with its index in `PBS_ARRAY_INDEX`. The script passes the index to your
+command, which picks the scenario of the subjob from a list versioned in the repository (e.g. a config), so the batch
+needs no `qsub -v` but `COMMIT`, and one `qsub` gives the same commit to all its subjobs.
+
+```bash
+qsub -J 1-100 -v COMMIT=$(git rev-parse HEAD) app/meta_worker.sh   # prints the batch, e.g. 12345[].pbs-m1...
+job list                                   # the batch, 12345[] (B: began), and its subjobs, 12345[1], ...
+job log out '12345[7]'                     # the output of subjob 7, in the file my_job.o12345.7
+job kill '12345[]'                         # the whole batch; '12345[7]' only subjob 7
+```
+
+The ids of an array job have brackets: quote them in the shell. So does the scratch of a subjob
+(`…/pbs.12345[7].pbs-m1…`): quote `"$SCRATCHDIR"` in your scripts.
