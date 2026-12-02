@@ -87,8 +87,12 @@ var() {
     tr ',' '\n' <<< "${f[2]}" | sed -n "s/^$1=//p"
 }
 home=$(var PBS_O_HOME) workdir=$(var PBS_O_WORKDIR)
+home=${home:-$HOME} workdir=${workdir:-$home}
 SCRATCHDIR=$(var SCRATCHDIR)
-export HOME=${home:-$HOME} SCRATCHDIR PBS_JOBID=$id   # PBS_JOBID as in a batch job (job info without an id)
+# pbs_attach puts the shell into the job, not its environment: the variables of a batch job that job scripts use
+# (docs/meta_worker.sh) taken over from the job, so such a script runs in the shell by hand too; PBS_JOBID also lets
+# job info and job extend work without an id
+export HOME=$home SCRATCHDIR PBS_JOBID=$id PBS_O_HOME=$home PBS_O_WORKDIR=$workdir
 # ssh (also of scp, rsync, git) reads ~/.ssh of the home in passwd, the node's own one, not of HOME: that one links to
 # ~/.ssh of HOME, so all of them use the keys, config and known_hosts of the frontend (docs/ssh.md). Made
 # here when missing; an existing ~/.ssh there stays, it may hold something.
@@ -105,7 +109,7 @@ if [[ -n $node_home && $node_home != "$HOME" && -d $HOME/.ssh ]]; then
         } >&2
     fi
 fi
-cd "${workdir:-$HOME}"
+cd "$workdir"
 echo "job shell: job $id" >&2
 status=0
 pbs_attach -j "$id" bash -l || status=$?
