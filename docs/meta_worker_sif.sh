@@ -2,14 +2,17 @@
 #PBS -l select=1:ncpus=1:mem=8gb:scratch_local=10gb
 #PBS -l walltime=4:00:00
 #PBS -N my_job
+#PBS -j oe
+#PBS -o logs/
 # ? 1a. Select the resources for the job (a GPU: ngpus=1:gpu_mem=16gb)
 # ! https://my.metacentrum.cz/qsub-assembler
 
 # ? 1b. Prepare the job
 # A job of a project at a commit, in the Singularity image of its environment (docs/images.md): the clone of the
 # commit in the job's scratch, mounted over /app of the image, which holds the environment outside /app. The job needs
-# no network and no SSH keys for the environment. Submit it from the clone on the storage (its root or any folder in
-# it), with metaenv on your PATH: the job takes `sif image` from the PATH qsub was run with.
+# no network and no SSH keys for the environment. Submit it with metaenv on your PATH (the job takes `sif image` from
+# the PATH qsub was run with) and from the root of the clone on the storage: its log (output and errors, -j oe) goes
+# to its logs/, ignored by git; from elsewhere PBS would not find that folder.
 
 # ? 2. Queue this job
 # qsub app/meta_worker.sh  # * HEAD of the clone when the job starts (do not commit, pull or switch branches until then)
@@ -57,7 +60,8 @@ in_image+=("$image")
 # your command name it). The index of a subjob of a batch (qsub -J), 1 for a single job.
 index=${PBS_ARRAY_INDEX:-1}
 batch=${PBS_ARRAY_ID:-$PBS_JOBID}  # 12345[].pbs-m1.metacentrum.cz or 12345.pbs-m1.metacentrum.cz
-output_dir=$storage_repo_dir/outputs/${commit:0:8}-${batch%%[[.]*}/$index
+batch=${batch%%.*} batch=${batch%%\[*}  # 12345, the number alone
+output_dir=$storage_repo_dir/outputs/${commit:0:8}-$batch/$index
 mkdir -p "$output_dir"
 
 # how to get them next to the other results of a clone on your machine

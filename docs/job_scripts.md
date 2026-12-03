@@ -41,9 +41,12 @@ Git itself works from anywhere, so cloning and pulling from your machine is fine
 
 ## What the script does and why
 
-- `PBS_O_WORKDIR` and `PBS_O_HOME` are the folder `qsub` was run in and its home: submit from the clone (its root
-  or any folder in it; outside a clone the job ends at once), from the frontend whose home has the cache (`job shell`
-  gives a session that same home).
+- `PBS_O_WORKDIR` and `PBS_O_HOME` are the folder `qsub` was run in and its home: submit from the root of the clone
+  (outside a clone the job ends at once), from the frontend whose home has the cache (`job shell` gives a session
+  that same home).
+- The log of the job (`#PBS -j oe -o logs/`): its output and errors in one file, in the folder `logs/` of the clone,
+  not next to your code; relative to the folder `qsub` was run in, hence the root. The project keeps the folder in git
+  by `logs/.gitignore` (`*` and `!.gitignore`), so it is in every clone and its content is not committed.
 - The clone of the commit in the scratch: without `COMMIT`, HEAD of the clone when the job starts. A job may wait in
   the queue for hours; to run it at the code you submit it at while you go on committing or switch branches, give it
   the commit, `qsub -v COMMIT=$(git rev-parse HEAD) app/meta_worker.sh`; for a batch, one `qsub -J` gives it to all
@@ -72,7 +75,7 @@ needs no `qsub -v` but `COMMIT`, and one `qsub` gives the same commit to all its
 ```bash
 qsub -J 1-100 -v COMMIT=$(git rev-parse HEAD) app/meta_worker.sh   # prints the batch, e.g. 12345[].pbs-m1...
 job list                                   # the batch, 12345[] (B: began), and its subjobs, 12345[1], ...
-job log out '12345[7]'                     # the output of subjob 7, in the file my_job.o12345.7
+job log out '12345[7]'                     # the output of subjob 7, in the file logs/my_job.o12345.7
 job kill '12345[]'                         # the whole batch; '12345[7]' only subjob 7
 ```
 

@@ -6,7 +6,7 @@ runs of your projects at an exact commit, optionally in a Singularity image of t
 
 ```bash
 job session -g 1 -m 32       # a node with a GPU and 32 GB RAM; prints how to connect (SSH, VS Code)
-job shell <id>               # from a frontend: a shell inside a job on its node
+job shell <id|project>       # from a frontend: a shell inside a job on its node (or your session of the project)
 job list                     # your jobs: state, node, hours used, folder
 job info -e <id>             # how much of the requested CPUs and memory a job really uses
 job log out <id>             # follow the output of a running job
@@ -58,9 +58,9 @@ the comment at its top.
 | `job session [options]` | frontend | a session on a node, prints how to connect (SSH, VS Code); options by `-h` |
 | `job list [-x]` | frontend | your jobs: state, name, node, hours of the walltime used, folder; `-x` with finished |
 | `job info [-c] [-e\|-ee] [-v] [id]` | frontend, job | a job (also finished); `-c` connect, `-e` its usage, `-v` all |
-| `job shell [id]`, `job attach` | node, frontend, `ssh <node>` | a shell inside your job (RemoteCommand) |
+| `job shell [id\|project]`, `job attach` | node, frontend, `ssh <node>` | a shell inside your job (RemoteCommand) |
 | `job extend [id] <hours>` | frontend, job | more hours for a running job (`qextend`) |
-| `job kill <id>...` | frontend | ends jobs (`qdel`) after showing which ones and a confirmation |
+| `job kill [id]...` | frontend, job | ends jobs (`qdel`) after a confirmation; without an id the job you are in |
 | `job log out\|err <id>`, `wjo`, `wje` | frontend | output / errors of a job: `tail -f` while it runs, else `less` |
 
 Without an id, `job info`, `job extend` and `job shell` take the job you are in (`job shell`: your session on the node).

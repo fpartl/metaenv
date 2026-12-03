@@ -8,11 +8,12 @@
 #
 #   job shell               # your session on this node
 #   job shell <job-id>      # also from a frontend: connects to the job's node first
+#   job shell <project>     # your running session of the project (session-<project>, as job session names it)
 
 set -euo pipefail
 
 if (( $# > 1 )); then
-    echo "usage: job shell [job-id]" >&2
+    echo "usage: job shell [job-id | project]" >&2
     exit 2
 fi
 
@@ -23,6 +24,27 @@ job_cmd=$(cd "$here/../../bin/metacentrum" && pwd)/job
 
 host=$(hostname -f)
 id=${1:-}
+# a name instead of an id: the running job of that name, or of the session of that project (job session names it
+# session-<project>); none or more of them is an error, there is nothing to choose by
+if [[ -n $id && ! $id =~ ^[0-9]+(\[[0-9]*\])?(\..*)?$ ]]; then
+    name=$id
+    mapfile -t ids < <({ qselect -u "$USER" -s R -N "$name"; qselect -u "$USER" -s R -N "session-$name"; } | sort -u)
+    if (( ${#ids[@]} == 0 )); then
+        echo "job shell: no running job of yours named $name or session-$name (job list)" >&2
+        exit 1
+    elif (( ${#ids[@]} > 1 )); then
+        {
+            echo "job shell: more of your running jobs are named $name or session-$name, choose one by its id:"
+            for job in "${ids[@]}"; do
+                mapfile -t f < <("$here/info" "$job" Job_Name exec_host2)
+                job_host=${f[1]:-}
+                echo "  $job_cmd shell ${job%%.*}   ${f[0]:-}  ${job_host%%[:+]*}"
+            done
+        } >&2
+        exit 1
+    fi
+    id=${ids[0]}
+fi
 if [[ -z $id ]]; then
     # my running sessions (job session) on this node, each with its name and folder to tell them apart
     ids=() labels=()

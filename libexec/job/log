@@ -34,6 +34,7 @@ case $state in
     R) status=running ;;
     E) status="exiting (copying its output)" ;;
     F) status=finished ;;
+    X) status="finished (a subjob)" ;;
     Q) status=queued ;;
     H) status=held ;;
     W) status=waiting ;;
@@ -64,8 +65,9 @@ case $state in
         # shellcheck disable=SC2029  # quoted by printf %q here, so the node gets the command as it is
         exec ssh "${tty[@]}" "$host" "$remote"
         ;;
-    # exiting: the job has ended, PBS copies its output from the node to the path, which may not be there yet
-    E | F)
+    # exiting: the job has ended, PBS copies its output from the node to the path, which may not be there yet; X: a
+    # finished subjob of an array job (qsub -J), its own output file with its index
+    E | F | X)
         path=$([[ $stream == out ]] && echo "$out_path" || echo "$err_path")
         if [[ ! -r $path ]]; then
             if [[ $state == E ]]; then

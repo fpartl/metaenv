@@ -1,14 +1,20 @@
 #!/bin/bash
 # Ends PBS jobs (qdel): shows which ones (name, state, node) and ends them only after a confirmation.
 #
+# Without an id, the job you are in (PBS_JOBID: the shell of job shell, a batch job): it ends your connection to it too.
+#
+#   job kill                # in a session: the session itself
 #   job kill 1234567
 #   job kill 1234567 1234568
 
 set -euo pipefail
 
 if (( $# == 0 )); then
-    echo "usage: job kill <job-id>..." >&2
-    exit 2
+    if [[ -z ${PBS_JOBID:-} ]]; then
+        echo "usage: job kill [job-id]...   (without an id only inside a job: job shell)" >&2
+        exit 2
+    fi
+    set -- "$PBS_JOBID"
 fi
 
 # job info is next to this script

@@ -13,9 +13,9 @@ usage: job <command> [arguments]
   session [options]       a session on a node: a job holding resources, prints how to connect (-h: options)
   list [-x]               your jobs: state, name, node, time, folder; -x also finished ones
   info [-c|-e|-v] [id]    a job: -c how to connect, -e use (-ee scratch, GPUs), -v all; no id: the job you are in
-  shell [id]              a shell inside your job (the RemoteCommand of the nodes); also \`job attach\`
+  shell [id|project]      a shell inside your job (the RemoteCommand of the nodes); also \`job attach\`
   extend [id] <hours>     more hours for a running job; \`job extend info\`: what is left of the limit
-  kill <id>...            ends jobs, after a confirmation
+  kill [id]...            ends jobs, after a confirmation (without an id the job you are in)
   log out|err <id>        output / errors of a job (also wjo, wje)
 EOF
 }
