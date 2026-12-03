@@ -1,9 +1,9 @@
 #!/bin/bash
 # Singularity images of projects: `sif <command> [arguments]`. Each command is a script in libexec/sif/, the comment at
-# its top shows how to use it. Without a command, the list of them. The job running a project in its image is a PBS
-# script, submitted by qsub: libexec/sif/job (docs/images.md).
+# its top shows how to use it. Without a command, the list of them. A job runs a project in its image by a job script
+# of the project (docs/images.md).
 #
-#   sif tag
+#   sif image /storage/<storage>/projects/<project>/images
 #   sif build /storage/<storage>/projects/<project>/images
 
 set -euo pipefail
@@ -11,8 +11,8 @@ set -euo pipefail
 usage() {
     cat <<EOF
 usage: sif <command> [arguments]
-  tag [project-dir]                   fingerprint of the environment, sha256(uv.lock + Dockerfile)[:12]
-  build [-n NAME] <images>            <images>/<name>-<tag>.sif from the Dockerfile (your machine: Docker + Apptainer)
+  image <images>                      <images>/<name>-<tag>.sif of the project you are in (its .sif or uv.lock, …)
+  build <images>                      that image from the Dockerfile (your machine: Docker + Apptainer)
   shell <image.sif> [command...]      a shell or a command in an image, with the GPUs and the job's scratch (node)
   from-docker <archive.tar> [out.sif] .sif from a \`docker save\` archive, built in the job's scratch (node)
 EOF
@@ -23,7 +23,7 @@ if (( $# == 0 )); then
     exit 0
 fi
 case $1 in
-    tag | build | shell | from-docker) ;;
+    image | build | shell | from-docker) ;;
     -h | --help | help)
         usage
         exit 0

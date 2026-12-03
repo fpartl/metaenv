@@ -1,38 +1,27 @@
 #!/bin/bash
-# On your machine, in the root of a project: the Singularity image of its environment, `<images>/<name>-<tag>.sif`
-# (tag = sif tag), built from its Dockerfile by Docker and Apptainer. Does nothing when the image exists.
+# On your machine, in a project: the Singularity image of its environment, `<images>/<name>-<tag>.sif` as `sif image`
+# names it, built from the Dockerfile in the root of the project by Docker and Apptainer. Does nothing when the image
+# exists.
 #
 #   sif build /storage/<storage>/projects/<project>/images     # the folder must exist (mkdir -p)
-#   sif build -n myproject /storage/…/images                   # name other than the folder of the project
 
 set -euo pipefail
 
-usage() {
-    cat >&2 <<EOF
-usage: sif build [options] <images-dir>
-  -n NAME   name of the image (default: the folder of the project)
-EOF
+if (( $# != 1 )); then
+    echo "usage: sif build <images-dir>" >&2
     exit 2
-}
-
-name=$(basename "$PWD")
-while getopts "n:h" opt; do
-    case $opt in
-        n) name=$OPTARG ;;
-        *) usage ;;
-    esac
-done
-shift $((OPTIND - 1))
-(( $# == 1 )) || usage
-images=$1
-if [[ ! -d $images ]]; then
-    echo "$images does not exist, create it first: mkdir -p $images" >&2
+fi
+if [[ ! -d $1 ]]; then
+    echo "$1 does not exist, create it first: mkdir -p $1" >&2
     exit 1
 fi
+images=$(realpath "$1")   # absolute: the build runs in the root of the project
 
-name=${name,,}   # Docker allows only lowercase names
-tag=$("$(dirname "${BASH_SOURCE[0]}")/tag" .)
-image="$images/$name-$tag.sif"
+image=$("$(dirname "${BASH_SOURCE[0]}")/image" "$images")
+cd "$(git rev-parse --show-toplevel)"
+# the Docker image as name:tag, from <name>-<tag>.sif (the tag is hex digits, without a dash)
+base=$(basename "$image" .sif)
+name=${base%-*} tag=${base##*-}
 if [[ -f $image ]]; then
     echo "image $image exists"
     exit 0

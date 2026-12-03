@@ -25,8 +25,9 @@ job info **<Tab>             # pick a job in fzf; Tab also completes commands, j
   your jobs with their state, name and queue and puts the id of the chosen one on the command line.
 - **Reproducible runs.** A job clones your repository at a given commit, so hundreds of queued jobs run exactly the
   code they were submitted with, whatever happens in your working tree meanwhile.
-- **Images of environments.** `sif` builds a Singularity image named by a fingerprint of `uv.lock` and `Dockerfile`,
-  so every commit finds the image of its own environment.
+- **Images of environments.** `sif` builds a Singularity image named by a fingerprint of `uv.lock`,
+  `.python-version` and `Dockerfile` (or files the project names), so every commit finds the image of its own
+  environment.
 
 ## Installation
 
@@ -71,11 +72,10 @@ the comment at its top.
 
 | command | where | what it does |
 |---|---|---|
-| `sif tag [project-dir]` | anywhere | fingerprint of the environment, `sha256(uv.lock + Dockerfile)[:12]` |
-| `sif build [-n NAME] <images>` | your machine | `<images>/<name>-<tag>.sif` from the Dockerfile (Docker + Apptainer) |
+| `sif image <images>` | anywhere, job | `<images>/<name>-<tag>.sif` of the project: `uv.lock`, … or its `.sif` |
+| `sif build <images>` | your machine | that image from the Dockerfile (Docker + Apptainer) |
 | `sif shell <image.sif> [command...]` | node, your machine | a shell or command in an image, with GPUs and scratch |
 | `sif from-docker <archive.tar> [out.sif]` | node | `.sif` from a `docker save` archive, built in the job's scratch |
-| `qsub -v REPO,COMMIT,IMAGES,CMD …/libexec/sif/job` | PBS | a command of a project at an exact commit, in its image |
 
 ## Documentation
 

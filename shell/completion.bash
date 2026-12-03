@@ -39,33 +39,12 @@ _metaenv_complete_dir() {
 # sif <command>: anywhere (bin/). Each command gets only the words it takes, nothing after them.
 _metaenv_sif() {
     if (( COMP_CWORD == 1 )); then
-        _metaenv_complete_words "tag build shell from-docker"
+        _metaenv_complete_words "image build shell from-docker"
         return
     fi
     case ${COMP_WORDS[1]} in
-        tag)
+        image | build)
             if (( COMP_CWORD == 2 )); then
-                _metaenv_complete_dir
-            fi
-            ;;
-        build)
-            # [-n NAME] <images>: no completion of the name; the folder once
-            local word previous=${COMP_WORDS[COMP_CWORD-1]} folder_given=0 after_n=0
-            for word in "${COMP_WORDS[@]:2:COMP_CWORD-2}"; do
-                if (( after_n )); then
-                    after_n=0
-                elif [[ $word == -n ]]; then
-                    after_n=1
-                else
-                    folder_given=1
-                fi
-            done
-            if [[ $previous == -n ]]; then
-                return
-            elif [[ ${COMP_WORDS[COMP_CWORD]} == -* ]]; then
-                _metaenv_complete_words "-n"
-                _metaenv_drop_given 2
-            elif (( ! folder_given )); then
                 _metaenv_complete_dir
             fi
             ;;

@@ -4,7 +4,8 @@ A project whose dependencies are all Python packages needs no image: uv installs
 wheels bring CUDA along and need only the driver of the node. Develop and debug it in a session (`job session -g 1`,
 VS Code), run it by a job script of its own, submitted by plain `qsub`. The script needs nothing of metaenv, so it
 runs for anyone and at any old commit. Copy [`meta_worker.sh`](meta_worker.sh) into the project (e.g. `app/`) and
-fill in its `TODO`s.
+fill in its `TODO`s. A project that needs more than Python packages runs in an image, by the same kind of script
+([images.md](images.md#jobs)).
 
 ## From your repository to a job
 

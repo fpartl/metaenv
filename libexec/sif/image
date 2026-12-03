@@ -1,0 +1,48 @@
+#!/bin/bash
+# The image of the environment of the project you are in: `<images>/<name>-<tag>.sif`. The one place that names it,
+# for `sif build` and for job scripts (docs/images.md); from the files of the project as they are:
+# - name: `name=` of the file `.sif` in the root of the repository, else the name of the repository (by its remote
+#   origin, so also in the clone a job makes in its scratch), else its folder; in lowercase, Docker allows no other;
+# - tag: the first 12 hex digits of sha256 of the files that define the environment, in this order: `files=` of
+#   `.sif` (separated by spaces), else `uv.lock .python-version Dockerfile`. Any change of them means another image.
+# Warns when those files have uncommitted changes: a job runs a commit, and no commit has such an image.
+#
+#   sif image /storage/<storage>/projects/<project>/images
+#   image=$(PATH=$PBS_O_PATH sif image "$images_dir")   # in a job: metaenv from the PATH qsub was run with
+#
+# `.sif` of a project without uv, e.g.:
+#   name=myproject
+#   files=Dockerfile conanfile.lock
+
+set -euo pipefail
+
+if (( $# != 1 )); then
+    echo "usage: sif image <images-dir>" >&2
+    exit 2
+fi
+images=$1
+root=$(git rev-parse --show-toplevel)
+
+# a value of .sif (KEY=value lines), empty without the file or the key
+setting() {
+    if [[ -f $root/.sif ]]; then
+        sed -n "s/^$1=//p" "$root/.sif" | tail -n 1
+    fi
+}
+
+name=$(setting name)
+if [[ -z $name ]]; then
+    origin=$(git -C "$root" remote get-url origin 2> /dev/null || true)
+    name=$(basename "${origin:-$root}" .git)
+fi
+
+read -r -a files <<< "$(setting files)"
+if (( ${#files[@]} == 0 )); then
+    files=(uv.lock .python-version Dockerfile)
+fi
+if [[ -n $(git -C "$root" status --porcelain -- "${files[@]}") ]]; then
+    echo "sif image: ${files[*]} have uncommitted changes, no commit has this image" >&2
+fi
+tag=$(cd "$root" && cat "${files[@]}" | sha256sum | cut -c1-12)
+
+echo "$images/${name,,}-$tag.sif"

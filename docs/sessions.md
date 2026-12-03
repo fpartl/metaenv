@@ -29,5 +29,5 @@ themselves (RemoteCommand, [ssh.md](ssh.md)), VS Code with its server, terminals
 
 `/tmp` of a node has a small limit and some libraries write large intermediate results there. In a job (the SSH
 session of `job session`), metaenv therefore points `TMPDIR`, `SINGULARITY_TMPDIR` and `SINGULARITY_CACHEDIR` into the
-job's scratch by itself; `tmp-to-scratch` does the same by hand, e.g. after `SCRATCHDIR` changed. The job script of
-`sif` (`libexec/sif/job`) sets `TMPDIR` on its own.
+job's scratch by itself; `tmp-to-scratch` does the same by hand, e.g. after `SCRATCHDIR` changed. A batch job sets
+`TMPDIR` in its job script ([job_scripts.md](job_scripts.md)).
