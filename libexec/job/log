@@ -32,6 +32,7 @@ fi
 
 case $state in
     R) status=running ;;
+    E) status="exiting (copying its output)" ;;
     F) status=finished ;;
     Q) status=queued ;;
     H) status=held ;;
@@ -63,10 +64,15 @@ case $state in
         # shellcheck disable=SC2029  # quoted by printf %q here, so the node gets the command as it is
         exec ssh "${tty[@]}" "$host" "$remote"
         ;;
-    F)
+    # exiting: the job has ended, PBS copies its output from the node to the path, which may not be there yet
+    E | F)
         path=$([[ $stream == out ]] && echo "$out_path" || echo "$err_path")
         if [[ ! -r $path ]]; then
-            echo "$path does not exist (yet)" >&2
+            if [[ $state == E ]]; then
+                echo "$path not copied yet, try again in a moment" >&2
+            else
+                echo "$path does not exist" >&2
+            fi
             exit 1
         fi
         exec less "$path"
