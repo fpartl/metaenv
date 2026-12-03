@@ -42,9 +42,10 @@ RUN apt-get update \
 ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_PYTHON_PREFERENCE=only-managed UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy PATH=/opt/venv/bin:$PATH
 
-ADD . /app
+COPY . /app
 WORKDIR /app
-RUN --mount=type=ssh uv sync --frozen
+# uv's cache in a cache mount of Docker, kept between the builds and not in the image (hence UV_LINK_MODE=copy)
+RUN --mount=type=cache,target=/root/.cache/uv --mount=type=ssh uv sync --frozen
 ```
 
 Keep the data and the environments of your machine out of the build context in `.dockerignore` (e.g. `.venv`,
