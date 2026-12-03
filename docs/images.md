@@ -58,11 +58,11 @@ DVC remote), named by `images` of `.metaenv`, so it is versioned. Whoever change
 `.python-version` or the `Dockerfile` builds the image at that commit, as `dvc push` goes with new data; a job at a
 commit without its image ends at once and prints how to build it.
 
-Nothing creates that folder for you. An image takes one to several GB, so put it on the storage of your project
-rather than into your home, and create it once:
+An image takes one to several GB, so put the folder on the storage of your project rather than into your home.
+`sif build` creates it when missing, only in a folder that exists (e.g. `/storage/<storage>/projects/<project>`), so a
+typo in the path does not make a tree of folders:
 
 ```bash
-mkdir -p /storage/<storage>/projects/<project>/images
 cd ~/projects/<project>
 sif build              # builds the image of the project as it is, or does nothing when it exists
 ```

@@ -4,7 +4,7 @@
 # exists, so run it whenever you are about to submit a job.
 #
 #   sif build                                                  # the folder from .metaenv of the project
-#   sif build /storage/<storage>/projects/<project>/images     # the folder must exist (mkdir -p)
+#   sif build /storage/<storage>/projects/<project>/images     # creates the folder in an existing one
 
 set -euo pipefail
 
@@ -15,9 +15,11 @@ fi
 
 image=$("$(dirname "${BASH_SOURCE[0]}")/image" "$@")
 images=$(dirname "$image")
+# the folder of the images is made when missing, but only in a folder that exists (the project's on the storage): a
+# typo in the path then ends here, rather than making a tree of folders somewhere
 if [[ ! -d $images ]]; then
-    echo "$images does not exist, create it first: mkdir -p $images" >&2
-    exit 1
+    mkdir "$images"
+    echo "sif build: created $images"
 fi
 # absolute: the build runs in the root of the project
 image=$(realpath "$images")/$(basename "$image")
