@@ -1,0 +1,15 @@
+# .metaenv: the settings of metaenv for a project, in the root of its repository, versioned with its commits. The
+# format of git config (git reads it, `git config -f .metaenv --list`); every key is optional, a missing one takes the
+# default named in its comment. Copy what you need into the project as `.metaenv`.
+
+# Singularity images of the project (docs/images.md): `sif build` and `sif image`, also in its job scripts
+[sif]
+# the folder of the images on the storage of the project, an absolute path; a folder given to `sif build` or
+# `sif image` wins over it (default: none, then the folder must be given)
+images = /storage/<storage>/projects/<project>/images
+# the name of the images, <name>-<tag>.sif, in lowercase (default: the name of the repository by its remote origin,
+# else its folder)
+name = myproject
+# the files that define the environment, separated by spaces: the tag is the first 12 hex digits of sha256 of them in
+# this order, so any change of them means another image (default: uv.lock .python-version Dockerfile)
+files = Dockerfile conanfile.lock

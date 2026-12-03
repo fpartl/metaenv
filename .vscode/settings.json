@@ -1,4 +1,9 @@
 {
+    // .metaenv (the settings of metaenv) is in the format of git config, which VS Code highlights as properties
+    "files.associations": {
+        ".metaenv": "properties",
+        "*.metaenv": "properties",
+    },
     "files.exclude": {
         ".venv" : true,
         ".githooks": true,

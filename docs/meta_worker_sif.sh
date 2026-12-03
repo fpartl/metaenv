@@ -20,9 +20,6 @@
 set -euo pipefail
 trap clean_scratch EXIT TERM
 
-# TODO: the images of the project, on its storage (`sif build` writes them there)
-images_dir="/storage/<storage>/projects/<project>/images"
-
 # ? 3. Clone the repository from the storage into the scratch, checkout the commit, and pick its image
 # the project in the scratch, at COMMIT (by default HEAD of the clone when the job starts)
 storage_repo_dir=$(git -C "$PBS_O_WORKDIR" rev-parse --show-toplevel)  # the root of the clone qsub was run in
@@ -32,10 +29,11 @@ git checkout --quiet --detach "${COMMIT:-HEAD}"
 commit=$(git rev-parse HEAD)
 echo "job $PBS_JOBID on $(hostname -f): commit $commit"
 
-# the image of the commit's environment; a missing one ends the job at once, before the work
-image=$(PATH=$PBS_O_PATH sif image "$images_dir")
+# the image of the commit's environment, in the folder of the project's .metaenv (TODO: set it there, docs/images.md
+# of metaenv); a missing one ends the job at once, before the work
+image=$(PATH=$PBS_O_PATH sif image)
 if [[ ! -f $image ]]; then
-    echo "missing image $image, build it at this commit (docs/images.md of metaenv): sif build $images_dir" >&2
+    echo "missing image $image, build it at this commit (docs/images.md of metaenv): sif build" >&2
     exit 1
 fi
 echo "image $image"

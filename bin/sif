@@ -3,16 +3,16 @@
 # its top shows how to use it. Without a command, the list of them. A job runs a project in its image by a job script
 # of the project (docs/images.md).
 #
-#   sif image /storage/<storage>/projects/<project>/images
-#   sif build /storage/<storage>/projects/<project>/images
+#   sif build      # the image of the project you are in, into the folder of its .metaenv (or: sif build <images>)
+#   sif image      # its path, e.g. in a job script
 
 set -euo pipefail
 
 usage() {
     cat <<EOF
 usage: sif <command> [arguments]
-  image <images>                      <images>/<name>-<tag>.sif of the project you are in (its .sif or uv.lock, …)
-  build <images>                      that image from the Dockerfile (your machine: Docker + Apptainer)
+  image [images]                      <images>/<name>-<tag>.sif of the project you are in (.metaenv, uv.lock, …)
+  build [images]                      that image from the Dockerfile, unless it exists (Docker + Apptainer)
   shell <image.sif> [command...]      a shell or a command in an image, with the GPUs and the job's scratch (node)
   from-docker <archive.tar> [out.sif] .sif from a \`docker save\` archive, built in the job's scratch (node)
 EOF

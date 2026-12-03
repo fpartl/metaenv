@@ -72,8 +72,8 @@ the comment at its top.
 
 | command | where | what it does |
 |---|---|---|
-| `sif image <images>` | anywhere, job | `<images>/<name>-<tag>.sif` of the project: `uv.lock`, … or its `.sif` |
-| `sif build <images>` | your machine | that image from the Dockerfile (Docker + Apptainer) |
+| `sif image [images]` | anywhere, job | the image of the project ([`.metaenv`](docs/example.metaenv), `uv.lock`, …) |
+| `sif build [images]` | your machine | that image from the Dockerfile, unless it exists (Docker + Apptainer) |
 | `sif shell <image.sif> [command...]` | node, your machine | a shell or command in an image, with GPUs and scratch |
 | `sif from-docker <archive.tar> [out.sif]` | node | `.sif` from a `docker save` archive, built in the job's scratch |
 

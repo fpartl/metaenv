@@ -1,23 +1,27 @@
 #!/bin/bash
 # On your machine, in a project: the Singularity image of its environment, `<images>/<name>-<tag>.sif` as `sif image`
 # names it, built from the Dockerfile in the root of the project by Docker and Apptainer. Does nothing when the image
-# exists.
+# exists, so run it whenever you are about to submit a job.
 #
+#   sif build                                                  # the folder from .metaenv of the project
 #   sif build /storage/<storage>/projects/<project>/images     # the folder must exist (mkdir -p)
 
 set -euo pipefail
 
-if (( $# != 1 )); then
-    echo "usage: sif build <images-dir>" >&2
+if (( $# > 1 )); then
+    echo "usage: sif build [images-dir]" >&2
     exit 2
 fi
-if [[ ! -d $1 ]]; then
-    echo "$1 does not exist, create it first: mkdir -p $1" >&2
+
+image=$("$(dirname "${BASH_SOURCE[0]}")/image" "$@")
+images=$(dirname "$image")
+if [[ ! -d $images ]]; then
+    echo "$images does not exist, create it first: mkdir -p $images" >&2
     exit 1
 fi
-images=$(realpath "$1")   # absolute: the build runs in the root of the project
-
-image=$("$(dirname "${BASH_SOURCE[0]}")/image" "$images")
+# absolute: the build runs in the root of the project
+image=$(realpath "$images")/$(basename "$image")
+images=$(dirname "$image")
 cd "$(git rev-parse --show-toplevel)"
 # the Docker image as name:tag, from <name>-<tag>.sif (the tag is hex digits, without a dash)
 base=$(basename "$image" .sif)

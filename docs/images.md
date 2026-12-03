@@ -6,15 +6,22 @@ A project is run on MetaCentrum in a Singularity image of its environment, named
 image, and a commit always finds the image of its own environment; old images stay for old commits. A job needs no
 network or SSH keys for its environment, and the image is the same on every node.
 
-`sif image <images>` prints that path for the project you are in, the one place that names an image: `sif build`
-uses it on your machine, the job script of the project in the job. `name` is the name of the repository (by its
-remote `origin`, else its folder). A project names its image or the files of its environment otherwise (e.g. without
-uv) in the file `.sif` in its root, versioned with the commits:
+`sif image` prints that path for the project you are in, the one place that names an image: `sif build` uses it on
+your machine, the job script of the project in the job. Both take `<images>`, the folder of the images, from the file
+`.metaenv` in the root of the project, the settings of metaenv for the project in the format of git config,
+versioned with the commits; `name` is the name of the repository (by its remote `origin`, else its folder). Its
+section `sif` also names the image or the files of its environment otherwise (e.g. without uv):
 
+```ini
+[sif]
+images = /storage/<storage>/projects/<project>/images
+name = myproject
+files = Dockerfile conanfile.lock
 ```
-name=myproject
-files=Dockerfile conanfile.lock
-```
+
+Each key is optional; a folder given on the command line (`sif build <images>`) wins over `images`, e.g. on a
+machine that mounts the storage elsewhere. [`example.metaenv`](example.metaenv) shows all settings with their
+defaults.
 
 The image holds only the environment, outside `/app`; the job (below) mounts the clone of the commit over `/app`. A
 Dockerfile for that, with uv's own image (no Python) and the Python of `.python-version` installed by uv, so the
@@ -46,18 +53,20 @@ Keep the data and the environments of your machine out of the build context in `
 ## Where the images are and who builds them
 
 The images of a project are in one folder on the storage of the project, shared by everyone in it (e.g. next to its
-DVC remote), and the job script of the project names that folder, so it is versioned. Whoever changes `uv.lock`,
+DVC remote), named by `images` of `.metaenv`, so it is versioned. Whoever changes `uv.lock`,
 `.python-version` or the `Dockerfile` builds the image at that commit, as `dvc push` goes with new data; a job at a
 commit without its image ends at once and prints how to build it.
 
-`<images>` is that folder, nothing creates it for you. An image takes one to several GB, so put it on the
-storage of your project rather than into your home, and create it once:
+Nothing creates that folder for you. An image takes one to several GB, so put it on the storage of your project
+rather than into your home, and create it once:
 
 ```bash
 mkdir -p /storage/<storage>/projects/<project>/images
 cd ~/projects/<project>
-sif build /storage/<storage>/projects/<project>/images     # does nothing when the image exists
+sif build              # builds the image of the project as it is, or does nothing when it exists
 ```
+
+So `sif build` before you submit a job costs nothing when the environment did not change.
 
 Without Apptainer, `docker save` the image and convert it in a job on MetaCentrum by `sif from-docker` (`sif build`
 prints the commands).

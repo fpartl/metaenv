@@ -43,7 +43,7 @@ _metaenv_sif() {
         return
     fi
     case ${COMP_WORDS[1]} in
-        image | build)
+        image | build)   # the folder, optional (.metaenv)
             if (( COMP_CWORD == 2 )); then
                 _metaenv_complete_dir
             fi

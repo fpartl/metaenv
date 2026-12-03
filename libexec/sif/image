@@ -1,34 +1,45 @@
 #!/bin/bash
 # The image of the environment of the project you are in: `<images>/<name>-<tag>.sif`. The one place that names it,
 # for `sif build` and for job scripts (docs/images.md); from the files of the project as they are:
-# - name: `name=` of the file `.sif` in the root of the repository, else the name of the repository (by its remote
-#   origin, so also in the clone a job makes in its scratch), else its folder; in lowercase, Docker allows no other;
-# - tag: the first 12 hex digits of sha256 of the files that define the environment, in this order: `files=` of
-#   `.sif` (separated by spaces), else `uv.lock .python-version Dockerfile`. Any change of them means another image.
+# - images: the folder given, else `sif.images` of the file `.metaenv` in the root of the repository (an absolute
+#   path);
+# - name: `sif.name` of `.metaenv`, else the name of the repository (by its remote origin, so also in the clone a job
+#   makes in its scratch), else its folder; in lowercase, Docker allows no other;
+# - tag: the first 12 hex digits of sha256 of the files that define the environment, in this order: `sif.files` of
+#   `.metaenv` (separated by spaces), else `uv.lock .python-version Dockerfile`. Any change of them means another
+#   image.
 # Warns when those files have uncommitted changes: a job runs a commit, and no commit has such an image.
 #
+#   sif image                                    # the folder from .metaenv
 #   sif image /storage/<storage>/projects/<project>/images
-#   image=$(PATH=$PBS_O_PATH sif image "$images_dir")   # in a job: metaenv from the PATH qsub was run with
+#   image=$(PATH=$PBS_O_PATH sif image)          # in a job: metaenv from the PATH qsub was run with
 #
-# `.sif` of a project without uv, e.g.:
-#   name=myproject
-#   files=Dockerfile conanfile.lock
+# `.metaenv` of a project, the settings of metaenv for it in the format of git config (every key optional), e.g.:
+#   [sif]
+#   images = /storage/<storage>/projects/<project>/images
+#   name = myproject
+#   files = Dockerfile conanfile.lock
 
 set -euo pipefail
 
-if (( $# != 1 )); then
-    echo "usage: sif image <images-dir>" >&2
+if (( $# > 1 )); then
+    echo "usage: sif image [images-dir]" >&2
     exit 2
 fi
-images=$1
 root=$(git rev-parse --show-toplevel)
 
-# a value of .sif (KEY=value lines), empty without the file or the key
+# a value of the section sif of .metaenv, empty without the file or the key
 setting() {
-    if [[ -f $root/.sif ]]; then
-        sed -n "s/^$1=//p" "$root/.sif" | tail -n 1
+    if [[ -f $root/.metaenv ]]; then
+        git config -f "$root/.metaenv" --get "sif.$1" || true
     fi
 }
+
+images=${1:-$(setting images)}
+if [[ -z $images ]]; then
+    echo "sif image: no images folder, give it (sif image <images-dir>) or set images in [sif] of $root/.metaenv" >&2
+    exit 2
+fi
 
 name=$(setting name)
 if [[ -z $name ]]; then
