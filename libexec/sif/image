@@ -44,6 +44,9 @@ fi
 name=$(setting name)
 if [[ -z $name ]]; then
     origin=$(git -C "$root" remote get-url origin 2> /dev/null || true)
+    # a clone of a local path keeps it as given: `git clone .` gives `<path>/.`, `git clone <path>/` gives `<path>/`
+    origin=${origin%/}
+    origin=${origin%/.}
     name=$(basename "${origin:-$root}" .git)
 fi
 
